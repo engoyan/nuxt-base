@@ -12,20 +12,21 @@
         :width="260"
       >
         <!-- Brand -->
-        <v-list-item
-          :title="rail ? undefined : (layout.title || 'Admin')"
-          :prepend-icon="rail ? 'mdi-menu' : undefined"
-          nav
-          class="px-3 py-2"
-          @click="rail = !rail"
-        >
-          <template v-if="!rail && layout.logo" #prepend>
-            <v-avatar :image="layout.logo" size="32" rounded="lg" class="mr-2" />
-          </template>
-          <template v-if="!rail" #append>
-            <v-btn icon="mdi-chevron-left" variant="text" size="small" @click.stop="rail = true" />
-          </template>
-        </v-list-item>
+        <v-list density="compact" nav class="px-2">
+          <v-list-item
+            :title="rail ? undefined : (layout.title || 'Admin')"
+            :prepend-icon="rail ? 'mdi-menu' : undefined"
+            rounded="lg"
+            @click="rail = !rail"
+          >
+            <template v-if="!rail && layout.logo" #prepend>
+              <v-avatar :image="layout.logo" size="32" rounded="lg" class="mr-2" />
+            </template>
+            <template v-if="!rail" #append>
+              <v-btn icon="mdi-chevron-left" variant="text" size="small" @click.stop="rail = true" />
+            </template>
+          </v-list-item>
+        </v-list>
 
         <v-divider class="mb-1" />
 
