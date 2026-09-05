@@ -57,7 +57,9 @@ export function useSyncManager() {
     _adminSynced = true;
     adminReady.value = false;
     const adminHandlers = _handlers.filter((h) => h.scope === "admin");
-    await Promise.allSettled(adminHandlers.map((h) => h.syncFn()));
+    const timeout = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const withTimeout = (p, ms) => Promise.race([p, timeout(ms)]);
+    await Promise.allSettled(adminHandlers.map((h) => withTimeout(h.syncFn(), 10000)));
     adminReady.value = true;
   }
 
@@ -74,9 +76,12 @@ export function useSyncManager() {
     const route = useRoute();
     const pb = usePocketBase();
 
+    // Watch both route path and ready state (which flips after auth).
+    // This ensures admin sync triggers even when the user logs in
+    // while already on an /admin/* route (e.g. /admin/login → /admin).
     watch(
-      () => route.path,
-      (path) => {
+      [() => route.path, ready],
+      ([path]) => {
         if (path.startsWith("/admin") && pb.authStore.isValid && !_adminSynced) {
           syncAdmin();
         }
