@@ -1,7 +1,7 @@
 <template>
   <div class="fill-height d-flex flex-row justify-center align-center gradient">
     <v-card
-      v-if="loginImage && imagePosition === 'left'"
+      v-if="resolvedImage && imagePosition === 'left'"
       width="50%"
       height="100%"
       class="rounded-0 hidden-sm-and-down"
@@ -9,11 +9,16 @@
       color="transparent"
     >
       <v-img
-        :src="loginImage"
+        :src="resolvedImage"
         gradient="to bottom, rgba(0,0,0,.1), rgba(0,0,0,.5)"
         height="100vh"
         cover
-      />
+      >
+        <div v-if="imageOverlayItems" class="d-flex align-end justify-end fill-height pa-6">
+          <v-breadcrumbs :items="imageOverlayItems" class="image-overlay-breadcrumbs" />
+        </div>
+        <div class="image-inner-shadow image-inner-shadow--right" />
+      </v-img>
     </v-card>
     <v-card
       max-width="420px"
@@ -141,7 +146,7 @@
       </v-slide-x-transition>
     </v-card>
     <v-card
-      v-if="loginImage && imagePosition === 'right'"
+      v-if="resolvedImage && imagePosition === 'right'"
       width="50%"
       height="100%"
       class="rounded-0 hidden-sm-and-down"
@@ -149,11 +154,16 @@
       color="transparent"
     >
       <v-img
-        :src="loginImage"
+        :src="resolvedImage"
         gradient="to bottom, rgba(0,0,0,.1), rgba(0,0,0,.5)"
         height="100vh"
         cover
-      />
+      >
+        <div v-if="imageOverlayItems" class="d-flex align-end justify-end fill-height pa-6">
+          <v-breadcrumbs :items="imageOverlayItems" class="image-overlay-breadcrumbs" />
+        </div>
+        <div class="image-inner-shadow image-inner-shadow--left" />
+      </v-img>
     </v-card>
     <v-snackbar
       v-model="snackbar"
@@ -183,6 +193,10 @@ const props = defineProps({
     type: String,
     default: null,
   },
+  loginImages: {
+    type: Array,
+    default: null,
+  },
   imagePosition: {
     type: String,
     default: "left",
@@ -192,7 +206,15 @@ const props = defineProps({
     type: String,
     default: "users",
   },
+  imageOverlayItems: {
+    type: Array,
+    default: null,
+  },
 });
+
+const resolvedImage = props.loginImages?.length
+  ? props.loginImages[Math.floor(Math.random() * props.loginImages.length)]
+  : props.loginImage;
 
 const pb = usePocketBase();
 const config = useAppConfig();
@@ -314,5 +336,32 @@ onMounted(() => {
 .login-btn:hover {
   transform: translateY(-1px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+.image-inner-shadow {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+}
+.image-inner-shadow--left {
+  left: 0;
+  box-shadow: inset 12px 0 16px -8px rgba(0, 0, 0, 0.4);
+}
+.image-inner-shadow--right {
+  right: 0;
+  box-shadow: inset -12px 0 16px -8px rgba(0, 0, 0, 0.4);
+}
+.image-overlay-breadcrumbs {
+  padding: 0;
+}
+.image-overlay-breadcrumbs :deep(.v-breadcrumbs-item) {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.85rem;
+  font-weight: 400;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+}
+.image-overlay-breadcrumbs :deep(.v-breadcrumbs-divider) {
+  color: rgba(255, 255, 255, 0.35);
 }
 </style>
