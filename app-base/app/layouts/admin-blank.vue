@@ -2,7 +2,7 @@
   <v-app>
     <v-app-bar flat density="compact" color="surface">
       <v-btn
-        icon="mdi-close"
+        icon="mdi-arrow-left"
         variant="text"
         @click="goBack"
       />
