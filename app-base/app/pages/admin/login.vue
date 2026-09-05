@@ -1,11 +1,13 @@
 <template>
-  <LoginForm
-    :login-images="config?.nuxtBase?.loginImages"
-    :login-image="config?.nuxtBase?.loginImage"
-    image-position="right"
-    collection="admin"
-    :image-overlay-items="[config.nuxtBase?.title || 'App', 'Admin Login']"
-  />
+  <v-app>
+    <LoginForm
+      collection="admin"
+      :login-images="config?.nuxtBase?.loginImages"
+      :login-image="config?.nuxtBase?.loginImage"
+      image-position="right"
+      :image-overlay-items="[config.nuxtBase?.title || 'App', 'Admin Login']"
+    />
+  </v-app>
 </template>
 
 <script setup>
@@ -16,6 +18,6 @@ useHead({
 });
 
 definePageMeta({
-  layout: "blank",
+  layout: false,
 });
 </script>
