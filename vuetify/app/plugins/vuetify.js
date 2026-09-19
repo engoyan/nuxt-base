@@ -2,7 +2,8 @@ import { createVuetify } from "vuetify";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
 import { VPie } from "vuetify/labs/VPie";
-import { VFileUpload, VFileUploadItem } from "vuetify/labs/VFileUpload";
+import { VCommandPalette } from "vuetify/labs/VCommandPalette";
+import { VHighlight } from "vuetify/labs/VHighlight";
 
 function getTheme() {
   // Always return "light" on server to ensure consistent SSR
@@ -54,8 +55,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     components: {
       ...components,
       VPie,
-      VFileUpload,
-      VFileUploadItem,
+      VCommandPalette,
+      VHighlight,
     },
     directives,
     theme: {
