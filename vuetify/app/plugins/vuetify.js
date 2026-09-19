@@ -50,6 +50,9 @@ export default defineNuxtPlugin((nuxtApp) => {
         // elevation: 4,
         // prependIcon: "$vuetify",
       },
+      VTooltip: {
+        location: "top",
+      },
     },
     ssr: true,
     components: {
