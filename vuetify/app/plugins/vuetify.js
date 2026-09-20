@@ -106,6 +106,18 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   nuxtApp.vueApp.use(vuetify);
 
+  // Follow the OS theme live while the user's choice is "system" (ThemeSwitcher stores
+  // "light" / "dark" / "system" in localStorage). getTheme() only reads it once at start.
+  if (import.meta.client && window.matchMedia) {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const followSystem = () => {
+      const choice = localStorage.getItem("userTheme") || "system";
+      if (choice !== "system") return;
+      vuetify.theme.global.name.value = media.matches ? "dark" : "light";
+    };
+    media.addEventListener("change", followSystem);
+  }
+
   // Store vuetify instance for theme plugin
   nuxtApp.vueApp.config.globalProperties.$vuetify = vuetify;
 });
