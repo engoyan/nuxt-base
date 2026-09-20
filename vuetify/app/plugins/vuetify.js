@@ -125,15 +125,23 @@ export default defineNuxtPlugin((nuxtApp) => {
     }
 
     // First visit (no cookie yet): the server guessed wrong and hydration kept its class.
-    // Flip the theme away and back so Vuetify re-applies the right one.
-    nuxtApp.hook("app:mounted", () => {
-      const want = vuetify.theme.global.name.value;
-      const el = document.querySelector(".v-application");
-      if (el && !el.classList.contains(`v-theme--${want}`)) {
+    // Flip the theme away and back so Vuetify re-applies the right one — but only once
+    // .v-application has hydrated (async layouts hydrate after app:mounted), otherwise
+    // the flip renders into nothing and hydration adopts the stale class anyway.
+    const resyncThemeClass = () => {
+      let tries = 0;
+      const check = () => {
+        const el = document.querySelector(".v-application");
+        if (!el || !el.__vueParentComponent) { if (tries++ < 50) setTimeout(check, 100); return; }
+        const want = vuetify.theme.global.name.value;
+        if (el.classList.contains(`v-theme--${want}`)) return;
         vuetify.theme.change(want === "dark" ? "light" : "dark");
         nextTick(() => vuetify.theme.change(want));
-      }
-    });
+      };
+      check();
+    };
+    nuxtApp.hook("app:mounted", resyncThemeClass);
+    nuxtApp.hook("page:finish", resyncThemeClass);
   }
 
   // Store vuetify instance for theme plugin
