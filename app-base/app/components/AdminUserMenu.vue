@@ -54,9 +54,13 @@
               prepend-icon="mdi-account-outline"
               title="Profile"
             />
-            <v-list-item prepend-icon="mdi-theme-light-dark" @click="toggleTheme">
-              <v-list-item-title>
-                {{ isDark ? "Light mode" : "Dark mode" }}
+            <!-- Theme: follows the OS unless a mode is chosen explicitly -->
+            <v-list-item prepend-icon="mdi-theme-light-dark">
+              <v-list-item-title class="d-flex align-center">
+                <span class="mr-3">Theme</span>
+                <v-btn-toggle :model-value="themePreference" density="compact" variant="outlined" divided mandatory class="ml-auto" @update:model-value="setTheme">
+                  <v-btn v-for="o in themeOptions" :key="o.value" :value="o.value" :icon="o.icon" size="x-small" v-tooltip="o.label" />
+                </v-btn-toggle>
               </v-list-item-title>
             </v-list-item>
           </v-list>
@@ -78,7 +82,6 @@
 </template>
 
 <script setup>
-import { useTheme } from "vuetify";
 
 const props = defineProps({
   logoutTo: { type: String, default: "/admin/login" },
@@ -86,7 +89,6 @@ const props = defineProps({
 });
 
 const config = useAppConfig();
-const theme = useTheme();
 const { record, isLoggedIn, isAdmin, displayName, avatarUrl, initials } = useCurrentUser();
 const pb = usePocketBase();
 
@@ -94,13 +96,7 @@ const mounted = ref(false);
 onMounted(() => { mounted.value = true; });
 
 const profileUrl = computed(() => props.profileUrl || config.nuxtBase?.profileUrl || "/profile");
-const isDark = computed(() => theme.global.current.value.dark);
-
-function toggleTheme() {
-  const newTheme = isDark.value ? "light" : "dark";
-  theme.global.name.value = newTheme;
-  localStorage.setItem("userTheme", newTheme);
-}
+const { preference: themePreference, set: setTheme, options: themeOptions } = useThemePreference();
 
 function doLogout() {
   pb.authStore.clear();

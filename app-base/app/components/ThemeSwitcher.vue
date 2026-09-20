@@ -32,32 +32,13 @@
 </template>
 
 <script setup>
-import { useTheme } from "vuetify";
-
-const theme = useTheme();
+const { preference: selected, set: onSelect } = useThemePreference();
 
 const options = [
   { value: "light", label: "Light", icon: "mdi-white-balance-sunny", previewClass: "preview-light" },
   { value: "dark", label: "Dark", icon: "mdi-moon-waning-crescent", previewClass: "preview-dark" },
   { value: "system", label: "System", icon: "mdi-laptop", previewClass: "preview-system" },
 ];
-
-const selected = ref("dark");
-
-onMounted(() => {
-  selected.value = localStorage.getItem("userTheme") || "system";
-});
-
-function onSelect(value) {
-  localStorage.setItem("userTheme", value);
-
-  if (value === "system") {
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    theme.global.name.value = prefersDark ? "dark" : "light";
-  } else {
-    theme.global.name.value = value;
-  }
-}
 </script>
 
 <style scoped>

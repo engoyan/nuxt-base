@@ -113,7 +113,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     const followSystem = () => {
       const choice = localStorage.getItem("userTheme") || "system";
       if (choice !== "system") return;
-      vuetify.theme.global.name.value = media.matches ? "dark" : "light";
+      vuetify.theme.change(media.matches ? "dark" : "light");
     };
     media.addEventListener("change", followSystem);
   }
