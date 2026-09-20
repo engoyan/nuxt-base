@@ -1,3 +1,4 @@
+import { watch, nextTick } from "vue";
 import { createVuetify } from "vuetify";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
@@ -5,10 +6,12 @@ import { VPie } from "vuetify/labs/VPie";
 import { VCommandPalette } from "vuetify/labs/VCommandPalette";
 import { VHighlight } from "vuetify/labs/VHighlight";
 
-function getTheme() {
-  // Always return "light" on server to ensure consistent SSR
+function getTheme(resolvedCookie) {
+  // SSR must render the same theme the client will resolve, otherwise Vue's
+  // hydration leaves the server's `v-theme--*` class in place (it only warns).
+  // The client writes the resolved theme to a cookie; first visits fall back to dark.
   if (import.meta.server) {
-    return "dark";
+    return resolvedCookie === "light" ? "light" : "dark";
   }
 
   // On client, check localStorage and system preferences
@@ -37,9 +40,8 @@ export default defineNuxtPlugin((nuxtApp) => {
   const config = useAppConfig();
   const { themes, variables } = config.vuetify || {};
 
-  // Always use "light" theme initially for consistent SSR/client hydration
-  // Theme will be updated on client after hydration if needed
-  const initialTheme = getTheme() || "dark";
+  const resolvedThemeCookie = useCookie("theme-resolved", { maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  const initialTheme = getTheme(resolvedThemeCookie.value) || "dark";
 
   const vuetify = createVuetify({
     defaults: {
@@ -106,16 +108,32 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   nuxtApp.vueApp.use(vuetify);
 
-  // Follow the OS theme live while the user's choice is "system" (ThemeSwitcher stores
-  // "light" / "dark" / "system" in localStorage). getTheme() only reads it once at start.
-  if (import.meta.client && window.matchMedia) {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const followSystem = () => {
-      const choice = localStorage.getItem("userTheme") || "system";
-      if (choice !== "system") return;
-      vuetify.theme.change(media.matches ? "dark" : "light");
-    };
-    media.addEventListener("change", followSystem);
+  if (import.meta.client) {
+    // Keep the SSR cookie in step with whatever theme is active.
+    const syncCookie = () => { resolvedThemeCookie.value = vuetify.theme.global.name.value; };
+    syncCookie();
+    watch(vuetify.theme.global.name, syncCookie);
+
+    // Follow the OS theme live while the user's choice is "system" (useThemePreference stores
+    // "light" / "dark" / "system" in localStorage). getTheme() only reads it once at start.
+    if (window.matchMedia) {
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      media.addEventListener("change", () => {
+        const choice = localStorage.getItem("userTheme") || "system";
+        if (choice === "system") vuetify.theme.change(media.matches ? "dark" : "light");
+      });
+    }
+
+    // First visit (no cookie yet): the server guessed wrong and hydration kept its class.
+    // Flip the theme away and back so Vuetify re-applies the right one.
+    nuxtApp.hook("app:mounted", () => {
+      const want = vuetify.theme.global.name.value;
+      const el = document.querySelector(".v-application");
+      if (el && !el.classList.contains(`v-theme--${want}`)) {
+        vuetify.theme.change(want === "dark" ? "light" : "dark");
+        nextTick(() => vuetify.theme.change(want));
+      }
+    });
   }
 
   // Store vuetify instance for theme plugin
