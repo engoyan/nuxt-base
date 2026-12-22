@@ -675,6 +675,7 @@ export default defineAppConfig({
 
 <script setup>
 definePageMeta({
+  layout: "admin",
   middleware: ["admin-auth"],
 });
 
