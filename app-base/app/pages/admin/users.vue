@@ -76,10 +76,9 @@
             :key="tab.value"
             size="small"
             rounded="md"
-            :variant="statusFilter === tab.value ? 'flat' : 'text'"
-            :color="statusFilter === tab.value ? 'surface' : undefined"
+            :variant="statusFilter === tab.value ? 'tonal' : 'text'"
+            :color="statusFilter === tab.value ? 'primary' : undefined"
             class="text-none font-weight-medium filter-pill"
-            :class="{ 'filter-pill--active': statusFilter === tab.value }"
             @click="statusFilter = tab.value"
           >
             {{ tab.label }}
