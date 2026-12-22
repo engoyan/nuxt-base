@@ -25,13 +25,21 @@ test("admin login, dashboard, and user management CRUD", async ({ page }) => {
   // 1. Sign in as superuser on /admin/login
   await page.goto("/admin/login");
   await expect(page.getByText("Admin Sign In")).toBeVisible();
+  // Wait for Nuxt client hydration so @submit.prevent is bound
+  await page
+    .waitForFunction(
+      () => (window as unknown as { useNuxtApp?: () => { isHydrating: boolean } }).useNuxtApp?.().isHydrating === false,
+      null,
+      { timeout: 10_000 },
+    )
+    .catch(() => page.waitForTimeout(500));
 
   await page.getByLabel("Email").fill(adminEmail);
   await page.getByLabel("Password", { exact: true }).fill(adminPassword);
   await page.getByRole("button", { name: "Login" }).click();
 
   // 2. Verify /admin dashboard renders with KPIs
-  await page.waitForURL("**/admin");
+  await page.waitForURL(/\/admin\/?$/, { timeout: 15_000 });
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText("Invite-Only")).toBeVisible();
   await expect(page.getByText("Connected")).toBeVisible();
@@ -45,7 +53,7 @@ test("admin login, dashboard, and user management CRUD", async ({ page }) => {
 
   // Create user
   await page.getByRole("button", { name: "New User" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = page.getByRole("dialog").filter({ hasText: "Create User" });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Email").fill(testEmail);
   await dialog.getByLabel("Display Name").fill(testName);
@@ -63,7 +71,7 @@ test("admin login, dashboard, and user management CRUD", async ({ page }) => {
 
   // Delete user cleanly
   await row.locator("button").last().click();
-  const deleteDialog = page.getByRole("dialog");
+  const deleteDialog = page.getByRole("dialog").filter({ hasText: "Delete User" });
   await expect(deleteDialog.getByText(testEmail)).toBeVisible();
   await deleteDialog.getByRole("button", { name: "Delete User" }).click();
   await expect(deleteDialog).toBeHidden({ timeout: 10_000 });
