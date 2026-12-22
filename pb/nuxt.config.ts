@@ -9,9 +9,6 @@ export default defineNuxtConfig({
     resolve: {
       dedupe: ["pinia-orm", "pinia", "vue"],
     },
-    optimizeDeps: {
-      include: ["pocketbase"],
-    },
   },
   alias: {
     "#base-model": currentDir + "app/models/BaseModel.js",

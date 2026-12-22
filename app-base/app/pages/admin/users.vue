@@ -99,6 +99,7 @@
         :headers="headers"
         :items="filteredUsers"
         :loading="loading"
+        :hide-default-footer="filteredUsers.length <= 10"
         item-value="id"
         hover
         class="users-table bg-transparent"

@@ -8,9 +8,4 @@ export default defineNuxtConfig({
   imports: {
     dirs: ["models"],
   },
-  vite: {
-    optimizeDeps: {
-      include: ["pinia", "pinia-orm"],
-    },
-  },
 });
