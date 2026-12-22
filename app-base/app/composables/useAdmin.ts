@@ -9,6 +9,7 @@ interface StatItem {
 
 export const useAdmin = () => {
   const config = useAppConfig();
+  const { record: currentUser, isLoggedIn: isAuthenticated, isAdmin, logout } = useCurrentUser();
   const stats = ref<StatItem[]>([]);
   const loading = ref(false);
 
@@ -55,24 +56,6 @@ export const useAdmin = () => {
     }
   }
 
-  function logout() {
-    const pb = getPb();
-    if (pb) {
-      pb.authStore.clear();
-    }
-    navigateTo("/login");
-  }
-
-  const currentUser = computed(() => {
-    const pb = getPb();
-    return pb?.authStore?.record || null;
-  });
-
-  const isAuthenticated = computed(() => {
-    const pb = getPb();
-    return pb?.authStore?.isValid || false;
-  });
-
   const sidebarItems = computed(() => {
     const main = config.admin?.sidebar || [];
     const append = config.admin?.sidebarAppend || [];
@@ -84,6 +67,7 @@ export const useAdmin = () => {
     loading: readonly(loading),
     currentUser,
     isAuthenticated,
+    isAdmin,
     sidebarItems,
     fetchStats,
     logout,

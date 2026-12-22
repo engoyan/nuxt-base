@@ -20,6 +20,7 @@
         <div class="image-inner-shadow image-inner-shadow--right" />
       </v-img>
     </v-card>
+
     <v-card
       max-width="420px"
       min-width="360px"
@@ -27,124 +28,126 @@
       flat
       color="transparent"
     >
-      <v-slide-x-transition
-        class="py-0"
-        _tag="v-input"
-        group_
-      >
-        <!-- <v-card-text
-          v-if="allowSignup"
-          class="title-text text-uppercase"
+      <v-card-text>
+        <div class="mb-6">
+          <div class="text-h5 font-weight-bold">
+            {{ isAdminCollection ? "Admin Sign In" : isSignUp ? "Create Account" : "Sign In" }}
+          </div>
+          <div class="text-body-2 text-medium-emphasis mt-1">
+            {{ config?.nuxtBase?.title || "NuxtBase" }}
+          </div>
+        </div>
+
+        <v-form
+          ref="form"
+          @submit.prevent="() => (isSignUp && allowSignup ? signup() : login())"
         >
-          {{ t(isSignUp ? "Signup" : "Login") }}
-        </v-card-text> -->
-        <v-card-text>
-          <v-form
-            ref="form"
-            @submit.prevent="() => (isSignUp ? signup() : login())"
-          >
-            <v-text-field
-              v-if="config.nuxtBase?.required?.username && isSignUp"
-              variant="solo-filled"
-              label="Username"
-              v-model="username"
-              type="text"
-              @keyup.enter="signup()"
-              :rules="usernameRules"
-              required
-              class="my-4"
-            />
-            <v-text-field
-              variant="solo-filled"
-              type="email"
-              label="Email"
-              v-model="email"
-              @keyup.enter="if (email) passwordField.focus();"
-              :rules="emailRules"
-              required
-              autocomplete="email"
-              class="my-4"
-            />
-            <v-text-field
-              ref="passwordField"
-              variant="solo-filled"
-              label="Password"
-              v-model="password"
-              type="password"
-              @keyup.enter="isSignUp ? signup() : login()"
-              :rules="passwordRules"
-              required
-              class="my-4"
-            />
-            <v-text-field
-              v-if="isSignUp && config.nuxtBase?.required?.passwordConfirm"
-              variant="solo-filled"
-              label="Confirm Password"
-              v-model="passwordConfirm"
-              type="password"
-              @keyup.enter="signup()"
-              :rules="passwordConfirmRules"
-              required
-              class="my-4"
-            />
-            <div class="d-flex flex-row justify-center">
-              <v-btn
-                v-if="isSignUp"
-                size="x-large"
-                rounded="xl"
-                color="secondary"
-                variant="flat"
-                block
-                :loading="loading"
-                @click="signup"
-                class="login-btn text-none font-weight-bold"
-                >Sign Up</v-btn
-              >
-              <v-btn
-                v-else
-                size="x-large"
-                rounded="xl"
-                color="primary"
-                variant="flat"
-                block
-                :loading="loading"
-                @click="login"
-                class="login-btn text-none font-weight-bold"
-                >Login</v-btn
-              >
-            </div>
-            <div
-              v-if="allowSignup"
-              class="pa-6 d-flex flex-column align-center justify-center"
+          <v-text-field
+            v-if="config.nuxtBase?.required?.username && isSignUp && allowSignup"
+            v-model="username"
+            variant="solo-filled"
+            label="Username"
+            type="text"
+            :rules="usernameRules"
+            required
+            class="my-4"
+            @keyup.enter="signup()"
+          />
+
+          <v-text-field
+            v-model="email"
+            variant="solo-filled"
+            type="email"
+            label="Email"
+            :rules="emailRules"
+            required
+            autocomplete="email"
+            class="my-4"
+            @keyup.enter="if (email) passwordField?.focus();"
+          />
+
+          <v-password-input
+            ref="passwordField"
+            v-model="password"
+            variant="solo-filled"
+            label="Password"
+            :rules="passwordRules"
+            required
+            :autocomplete="isSignUp ? 'new-password' : 'current-password'"
+            class="my-4"
+            @keyup.enter="isSignUp && allowSignup ? signup() : login()"
+          />
+
+          <v-password-input
+            v-if="isSignUp && allowSignup && config.nuxtBase?.required?.passwordConfirm"
+            v-model="passwordConfirm"
+            variant="solo-filled"
+            label="Confirm Password"
+            :rules="passwordConfirmRules"
+            required
+            autocomplete="new-password"
+            class="my-4"
+            @keyup.enter="signup()"
+          />
+
+          <div class="d-flex flex-row justify-center mt-2">
+            <v-btn
+              v-if="isSignUp && allowSignup"
+              type="submit"
+              size="x-large"
+              rounded="xl"
+              color="secondary"
+              variant="flat"
+              block
+              :loading="loading"
+              class="login-btn text-none font-weight-bold"
             >
-              <v-divider />
-              <span class="text-muted pb-4">or</span>
-              <v-btn
-                v-if="isSignUp"
-                size="large"
-                flat
-                _block
-                variant="text"
-                class="px-4"
-                @click="isSignUp = false"
-                >Login</v-btn
-              >
-              <v-btn
-                v-else
-                size="large"
-                flat
-                _block
-                variant="text"
-                color="secondary-"
-                class="px-4"
-                @click="isSignUp = true"
-                >Sign Up</v-btn
-              >
-            </div>
-          </v-form>
-        </v-card-text>
-      </v-slide-x-transition>
+              Sign Up
+            </v-btn>
+            <v-btn
+              v-else
+              type="submit"
+              size="x-large"
+              rounded="xl"
+              color="primary"
+              variant="flat"
+              block
+              :loading="loading"
+              class="login-btn text-none font-weight-bold"
+            >
+              Login
+            </v-btn>
+          </div>
+
+          <div
+            v-if="allowSignup"
+            class="pa-6 d-flex flex-column align-center justify-center"
+          >
+            <v-divider class="w-100 mb-3" />
+            <span class="text-caption text-medium-emphasis pb-2">or</span>
+            <v-btn
+              v-if="isSignUp"
+              size="large"
+              variant="text"
+              class="px-4 text-none"
+              @click="isSignUp = false"
+            >
+              Back to Login
+            </v-btn>
+            <v-btn
+              v-else
+              size="large"
+              variant="text"
+              class="px-4 text-none"
+              @click="isSignUp = true"
+            >
+              Sign Up
+            </v-btn>
+          </div>
+        </v-form>
+      </v-card-text>
     </v-card>
+
     <v-card
       v-if="resolvedImage && imagePosition === 'right'"
       width="50%"
@@ -165,29 +168,22 @@
         <div class="image-inner-shadow image-inner-shadow--left" />
       </v-img>
     </v-card>
+
     <v-snackbar
       v-model="snackbar"
-      top
-      right
-      tile
-      color="red accent-2"
+      location="top end"
+      color="error"
+      timeout="5000"
     >
       {{ errorText }}
-      <template v-slot:action="{ attrs }">
-        <v-btn
-          text
-          v-bind="attrs"
-          @click="snackbar = false"
-        >
-          Close
-        </v-btn>
+      <template #actions>
+        <v-btn variant="text" @click="snackbar = false">Close</v-btn>
       </template>
     </v-snackbar>
   </div>
 </template>
 
 <script setup>
-
 const props = defineProps({
   loginImage: {
     type: String,
@@ -231,6 +227,14 @@ const password = ref("");
 const passwordConfirm = ref("");
 const form = ref(null);
 
+const isAdminCollection = computed(
+  () => props.collection === "admin" || props.collection === "_superusers",
+);
+// Never allow self-signup on admin login, and default signup to disabled (false)
+const allowSignup = computed(
+  () => !isAdminCollection.value && config?.nuxtBase?.signup === true,
+);
+
 const usernameRules = [(v) => !!v || "Username is required"];
 const emailRules = [(v) => !!v || "Email is required"];
 const passwordRules = [
@@ -238,55 +242,54 @@ const passwordRules = [
   (v) => (v && v.length >= 8) || "Password must be at least 8 characters",
 ];
 const passwordConfirmRules = [
-  (v) => !!v || "Password is required",
+  (v) => !!v || "Password confirmation is required",
   (v) => (v && v === password.value) || "Passwords must match",
 ];
 
-const allowSignup = computed(() => config?.nuxtBase?.signup || false);
-
-const showError = (error) => {
+const showError = (err) => {
+  errorText.value =
+    typeof err === "string"
+      ? err
+      : err?.response?.message || err?.data?.message || err?.message || "Authentication failed";
   snackbar.value = true;
-  errorText.value = error;
 };
 
 async function login() {
   const { valid } = await form.value.validate();
+  if (!valid) return false;
 
-  if (!valid) {
-    return false;
-  }
   try {
     loading.value = true;
+    const collection = isAdminCollection.value ? "_superusers" : props.collection;
+    await pb.collection(collection).authWithPassword(email.value.trim(), password.value);
 
-    const collection = props.collection === "admin" ? "_superusers" : props.collection;
-    await pb.collection(collection).authWithPassword(email.value, password.value);
-
-    let authRedirect = localStorage.getItem("authRedirect");
+    const authRedirect = localStorage.getItem("authRedirect");
     if (authRedirect) {
       localStorage.removeItem("authRedirect");
       navigateTo(authRedirect);
+    } else if (isAdminCollection.value) {
+      navigateTo("/admin");
     } else {
       navigateTo(config?.nuxtBase?.afterLoginURL || "/");
     }
   } catch (error) {
-    loading.value = false;
     showError(error);
-    console.log(error);
+  } finally {
+    loading.value = false;
   }
 }
 
 async function signup() {
+  if (!allowSignup.value) return false;
   if (!config.nuxtBase?.required?.passwordConfirm) {
     passwordConfirm.value = password.value;
   }
   const { valid } = await form.value.validate();
+  if (!valid) return false;
 
-  if (!valid) {
-    return false;
-  }
   const data = {
     username: username.value,
-    email: email.value,
+    email: email.value.trim(),
     password: password.value,
     passwordConfirm: passwordConfirm.value,
     emailVisibility: false,
@@ -294,26 +297,27 @@ async function signup() {
   try {
     loading.value = true;
     await pb.collection(props.collection).create(data);
-    await pb
-      .collection(props.collection)
-      .authWithPassword(email.value, password.value);
+    await pb.collection(props.collection).authWithPassword(email.value.trim(), password.value);
     navigateTo(config?.nuxtBase?.afterSignupURL || "/");
-
-    //   showError("Signup Error! Contact support.");
   } catch (error) {
-    showError("Signup failed. Please contact support.");
+    showError(error);
   } finally {
     loading.value = false;
   }
 }
 
 onMounted(() => {
+  if (!pb.authStore.isValid) return;
+  const record = pb.authStore.record;
+  const isSuper = pb.authStore.isSuperuser || record?.collectionName === "_superusers";
+  if (isAdminCollection.value && !isSuper) return;
+
   const authRedirect = localStorage.getItem("authRedirect");
-  if (pb.authStore.isValid && authRedirect) {
+  if (authRedirect) {
     localStorage.removeItem("authRedirect");
     navigateTo(authRedirect);
-  } else if (pb.authStore.isValid) {
-    navigateTo(config?.nuxtBase?.admin?.url || "/");
+  } else {
+    navigateTo(isAdminCollection.value ? "/admin" : config?.nuxtBase?.afterLoginURL || "/");
   }
 });
 </script>

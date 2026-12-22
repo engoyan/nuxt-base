@@ -11,7 +11,7 @@ export default defineAppConfig({
         admin: true,
       },
     ],
-    signup: true,
+    signup: false,
     profileUrl: "/profile",
     afterLoginURL: "/",
     afterSignupURL: "/",
