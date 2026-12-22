@@ -43,7 +43,7 @@ export default defineConfig({
   webServer: {
     command: process.env.CI
       ? `npx nuxt build && PORT=${port} npx nuxt preview`
-      : `PORT=${port} npx nuxt dev`,
+      : `npx nuxt dev --port ${port}`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
