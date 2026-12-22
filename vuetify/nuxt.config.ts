@@ -1,6 +1,6 @@
 export default defineNuxtConfig({
-  compatibilityDate: "2024-04-03",
-  devtools: { enabled: true },
+  compatibilityDate: "2025-07-15",
+  devtools: { enabled: false },
   // ssr: false,
   css: [
     "@mdi/font/css/materialdesignicons.min.css",

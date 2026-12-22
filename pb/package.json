@@ -10,7 +10,7 @@
   },
   "keywords": ["nuxt", "nuxt-layer", "pocketbase", "pb"],
   "dependencies": {
-    "pocketbase": "^0.26.0"
+    "pocketbase": "^0.29.0"
   },
   "peerDependencies": {
     "nuxt": "^4.0.0",
