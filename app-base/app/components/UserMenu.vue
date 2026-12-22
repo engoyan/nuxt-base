@@ -10,7 +10,7 @@
         </v-btn>
       </template>
 
-      <v-card min-width="240" rounded="lg">
+      <v-card min-width="256" rounded="xl" flat class="menu-surface">
         <v-card-text class="pb-0">
           <div class="d-flex align-center mb-2">
             <v-avatar size="40" :color="avatarUrl ? undefined : 'primary'" class="me-3">
@@ -36,13 +36,10 @@
           />
 
           <!-- Theme: follows the OS unless a mode is chosen explicitly -->
-          <v-list-item prepend-icon="mdi-theme-light-dark">
-            <v-list-item-title class="d-flex align-center">
-              <span class="mr-3">Theme</span>
-              <v-btn-toggle :model-value="themePreference" density="compact" variant="outlined" divided mandatory class="ml-auto" @update:model-value="setTheme">
-                <v-btn v-for="o in themeOptions" :key="o.value" :value="o.value" :icon="o.icon" size="x-small" v-tooltip="o.label" />
-              </v-btn-toggle>
-            </v-list-item-title>
+          <v-list-item prepend-icon="mdi-theme-light-dark" title="Theme" rounded="lg">
+            <template #append>
+              <ThemeToggle />
+            </template>
           </v-list-item>
         </v-list>
 
@@ -73,5 +70,13 @@ const mounted = ref(false);
 onMounted(() => { mounted.value = true; });
 
 const profileUrl = computed(() => config.nuxtBase?.profileUrl || "/profile");
-const { preference: themePreference, set: setTheme, options: themeOptions } = useThemePreference();
 </script>
+
+<style scoped>
+.menu-surface {
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.08),
+    0 12px 32px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.07);
+}
+</style>
