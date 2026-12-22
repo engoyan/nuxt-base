@@ -174,7 +174,7 @@
     </ClientOnly>
 
     <!-- ═══ Main Content ═══ -->
-    <v-main>
+    <v-main class="admin-main">
       <v-container
         v-if="!adminReady"
         class="d-flex align-center justify-center"
@@ -182,7 +182,7 @@
       >
         <v-progress-circular indeterminate color="primary" />
       </v-container>
-      <v-container v-else fluid>
+      <v-container v-else fluid class="pa-4 pa-md-6">
         <slot>
           <NuxtPage />
         </slot>
@@ -354,3 +354,10 @@ const initials = computed(() =>
     .toUpperCase()
 );
 </script>
+
+<style scoped>
+.admin-main {
+  background: rgba(var(--v-theme-on-surface), 0.028);
+  min-height: 100vh;
+}
+</style>

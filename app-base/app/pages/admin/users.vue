@@ -1,16 +1,16 @@
 <template>
-  <v-container fluid class="pa-2 pa-md-4" style="max-width: 1200px">
-    <!-- Header -->
-    <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-5">
+  <v-container fluid class="pa-0 mx-auto" style="max-width: 1160px">
+    <!-- Page Header -->
+    <div class="d-flex flex-wrap align-center justify-space-between ga-4 mb-6">
       <div>
-        <div class="d-flex align-center ga-2">
-          <h1 class="text-h5 font-weight-bold">User Management</h1>
-          <v-chip size="x-small" color="primary" variant="tonal">
-            {{ items.length }} total
+        <div class="d-flex align-center ga-3">
+          <h1 class="text-h5 font-weight-bold tracking-tight">User Management</h1>
+          <v-chip size="small" color="primary" variant="tonal" class="font-weight-medium">
+            {{ items.length }} {{ items.length === 1 ? "user" : "users" }}
           </v-chip>
         </div>
         <p class="text-body-2 text-medium-emphasis mt-1 mb-0">
-          Create accounts, toggle verification, reset passwords, and manage access.
+          Create accounts, manage verification, and reset credentials.
         </p>
       </div>
 
@@ -20,6 +20,8 @@
           rounded="lg"
           icon="mdi-refresh"
           size="small"
+          height="40"
+          width="40"
           :loading="loading"
           v-tooltip="'Refresh list'"
           @click="fetchUsers"
@@ -28,7 +30,9 @@
           color="primary"
           variant="flat"
           rounded="lg"
+          height="40"
           prepend-icon="mdi-account-plus-outline"
+          class="text-none font-weight-medium px-5"
           @click="openCreate"
         >
           New User
@@ -41,62 +45,72 @@
       type="error"
       variant="tonal"
       rounded="xl"
-      class="mb-4"
+      class="mb-5"
       closable
       @click:close="loadError = ''"
     >
       {{ loadError }}
     </v-alert>
 
-    <!-- Users Table Card -->
-    <v-card variant="outlined" rounded="xl" class="overflow-hidden">
-      <!-- Filter & Search Toolbar -->
-      <div class="pa-4 border-b d-flex flex-wrap align-center ga-3">
+    <!-- Main Surface Card (no outline variant) -->
+    <v-card flat rounded="xl" class="admin-surface overflow-hidden">
+      <!-- Toolbar -->
+      <div class="px-5 py-4 soft-divider-b d-flex flex-wrap align-center ga-3">
         <v-text-field
           v-model="search"
           prepend-inner-icon="mdi-magnify"
           placeholder="Search name, email, or ID…"
-          variant="outlined"
+          variant="solo-filled"
+          flat
           density="compact"
           rounded="lg"
           hide-details
           clearable
-          style="min-width: 240px; max-width: 340px"
+          class="search-field"
         />
 
-        <v-chip-group v-model="statusFilter" mandatory color="primary">
-          <v-chip value="all" size="small" variant="tonal" filter>
-            All ({{ items.length }})
-          </v-chip>
-          <v-chip value="verified" size="small" variant="tonal" filter>
-            Verified ({{ verifiedCount }})
-          </v-chip>
-          <v-chip value="unverified" size="small" variant="tonal" filter>
-            Unverified ({{ items.length - verifiedCount }})
-          </v-chip>
-        </v-chip-group>
+        <!-- Segmented Pill Filter -->
+        <div class="filter-track d-inline-flex align-center pa-1 rounded-lg">
+          <v-btn
+            v-for="tab in filterTabs"
+            :key="tab.value"
+            size="small"
+            rounded="md"
+            :variant="statusFilter === tab.value ? 'flat' : 'text'"
+            :color="statusFilter === tab.value ? 'surface' : undefined"
+            class="text-none font-weight-medium filter-pill"
+            :class="{ 'filter-pill--active': statusFilter === tab.value }"
+            @click="statusFilter = tab.value"
+          >
+            {{ tab.label }}
+            <span class="ml-1 text-caption opacity-70 tabular-nums">{{ tab.count }}</span>
+          </v-btn>
+        </div>
 
         <v-spacer />
-        <span class="text-caption text-medium-emphasis">
-          Showing {{ filteredUsers.length }} of {{ items.length }}
+
+        <span class="text-caption text-medium-emphasis tabular-nums">
+          {{ filteredUsers.length }} of {{ items.length }}
         </span>
       </div>
 
+      <!-- Users Data Table -->
       <v-data-table
         :headers="headers"
         :items="filteredUsers"
         :loading="loading"
         item-value="id"
         hover
+        class="users-table bg-transparent"
       >
         <template #item.name="{ item }">
-          <div class="d-flex align-center ga-3 py-2">
-            <v-avatar size="36" :color="avatarColor(item)" variant="tonal">
+          <div class="d-flex align-center ga-3 py-3">
+            <v-avatar size="38" :color="avatarColor(item)" variant="tonal">
               <v-img v-if="avatarUrl(item)" :src="avatarUrl(item)" />
               <span v-else class="text-caption font-weight-bold">{{ initials(item) }}</span>
             </v-avatar>
             <div class="min-w-0">
-              <div class="text-body-2 font-weight-medium text-truncate">
+              <div class="text-body-2 font-weight-semibold text-truncate">
                 {{ item.name || "Unnamed User" }}
               </div>
               <div class="text-caption text-medium-emphasis text-truncate">
@@ -111,17 +125,24 @@
             size="small"
             :color="item.verified ? 'success' : 'warning'"
             variant="tonal"
-            class="cursor-pointer"
-            :prepend-icon="item.verified ? 'mdi-check-circle-outline' : 'mdi-clock-outline'"
+            class="cursor-pointer font-weight-medium"
             v-tooltip="'Click to toggle verification'"
             @click="toggleVerified(item)"
           >
+            <template #prepend>
+              <span
+                class="status-dot mr-2"
+                :class="item.verified ? 'bg-success' : 'bg-warning'"
+              />
+            </template>
             {{ item.verified ? "Verified" : "Unverified" }}
           </v-chip>
         </template>
 
         <template #item.created="{ item }">
-          <div class="text-caption text-medium-emphasis">{{ formatDate(item.created) }}</div>
+          <div class="text-body-2 text-medium-emphasis tabular-nums">
+            {{ formatDate(item.created) }}
+          </div>
         </template>
 
         <template #item.actions="{ item }">
@@ -130,6 +151,7 @@
               icon="mdi-pencil-outline"
               size="small"
               variant="text"
+              rounded="lg"
               v-tooltip="'Edit user'"
               @click="openEdit(item)"
             />
@@ -137,6 +159,7 @@
               icon="mdi-key-variant"
               size="small"
               variant="text"
+              rounded="lg"
               v-tooltip="'Reset password'"
               @click="openResetPassword(item)"
             />
@@ -144,6 +167,7 @@
               icon="mdi-delete-outline"
               size="small"
               variant="text"
+              rounded="lg"
               color="error"
               v-tooltip="'Delete user'"
               @click="openDelete(item)"
@@ -152,18 +176,20 @@
         </template>
 
         <template #no-data>
-          <div class="py-10 text-center">
-            <v-avatar size="48" color="primary" variant="tonal" class="mb-3">
-              <v-icon size="24">mdi-account-search-outline</v-icon>
+          <div class="py-12 px-4 text-center">
+            <v-avatar size="56" color="primary" variant="tonal" class="mb-4">
+              <v-icon size="26">
+                {{ items.length ? "mdi-account-search-outline" : "mdi-account-multiple-plus-outline" }}
+              </v-icon>
             </v-avatar>
-            <div class="text-subtitle-2 mb-1">
+            <div class="text-subtitle-1 font-weight-semibold mb-1">
               {{ items.length ? "No matching users" : "No users yet" }}
             </div>
-            <div class="text-caption text-medium-emphasis mb-4">
+            <div class="text-body-2 text-medium-emphasis mb-6 mx-auto" style="max-width: 380px">
               {{
                 items.length
-                  ? "Try adjusting your search query or status filter."
-                  : "Public signup is disabled — create users here so they can sign in."
+                  ? "Try clearing your search or switching the status filter."
+                  : "Public signup is disabled. Create accounts here so team members can sign in."
               }}
             </div>
             <v-btn
@@ -171,11 +197,20 @@
               color="primary"
               variant="flat"
               rounded="lg"
-              size="small"
               prepend-icon="mdi-account-plus-outline"
+              class="text-none font-weight-medium px-5"
               @click="openCreate"
             >
               Create First User
+            </v-btn>
+            <v-btn
+              v-else
+              variant="tonal"
+              rounded="lg"
+              class="text-none font-weight-medium"
+              @click="search = ''; statusFilter = 'all'"
+            >
+              Reset Filters
             </v-btn>
           </div>
         </template>
@@ -183,52 +218,55 @@
     </v-card>
 
     <!-- Create / Edit User Dialog -->
-    <v-dialog v-model="formDialog" max-width="480">
-      <v-card rounded="xl">
-        <div class="d-flex align-center ga-3 px-6 pt-5 pb-3">
-          <v-avatar size="38" color="primary" variant="tonal" rounded="lg">
-            <v-icon size="20">{{ editingUser ? "mdi-account-edit-outline" : "mdi-account-plus-outline" }}</v-icon>
+    <v-dialog v-model="formDialog" max-width="460">
+      <v-card flat rounded="xl" class="dialog-surface pa-2">
+        <div class="d-flex align-center ga-3 px-5 pt-5 pb-3">
+          <v-avatar size="40" color="primary" variant="tonal" rounded="lg">
+            <v-icon size="20">
+              {{ editingUser ? "mdi-account-edit-outline" : "mdi-account-plus-outline" }}
+            </v-icon>
           </v-avatar>
-          <div>
+          <div class="min-w-0">
             <div class="text-subtitle-1 font-weight-bold">
               {{ editingUser ? "Edit User" : "Create User" }}
             </div>
-            <div class="text-caption text-medium-emphasis">
-              {{ editingUser ? editingUser.email : "A strong password is pre-generated for you." }}
+            <div class="text-caption text-medium-emphasis text-truncate">
+              {{ editingUser ? editingUser.email : "A strong initial password is pre-generated." }}
             </div>
           </div>
         </div>
 
-        <v-divider />
-
-        <v-card-text class="px-6 pt-5 pb-2">
+        <v-card-text class="px-5 pt-3 pb-2">
           <v-form ref="userForm" @submit.prevent="saveUser">
             <v-text-field
               v-model="formState.email"
               label="Email"
               type="email"
-              variant="outlined"
+              variant="solo-filled"
+              flat
               density="comfortable"
               rounded="lg"
               :rules="[(v) => !!v || 'Email is required']"
               required
-              class="mb-3"
+              class="mb-2"
             />
             <v-text-field
               v-model="formState.name"
               label="Display Name"
-              variant="outlined"
+              variant="solo-filled"
+              flat
               density="comfortable"
               rounded="lg"
-              class="mb-3"
+              class="mb-2"
             />
 
             <template v-if="!editingUser">
-              <div class="d-flex align-start ga-2 mb-3">
+              <div class="d-flex align-start ga-2 mb-2">
                 <v-password-input
                   v-model="formState.password"
                   label="Initial Password"
-                  variant="outlined"
+                  variant="solo-filled"
+                  flat
                   density="comfortable"
                   rounded="lg"
                   :rules="[
@@ -241,6 +279,7 @@
                   variant="tonal"
                   rounded="lg"
                   height="48"
+                  width="48"
                   icon="mdi-dice-5-outline"
                   v-tooltip="'Generate new password'"
                   @click="formState.password = generatePassword()"
@@ -250,6 +289,7 @@
                   variant="tonal"
                   rounded="lg"
                   height="48"
+                  width="48"
                   icon="mdi-content-copy"
                   v-tooltip="'Copy password'"
                   @click="copyText(formState.password, 'Password copied')"
@@ -257,20 +297,35 @@
               </div>
             </template>
 
-            <v-switch
-              v-model="formState.verified"
-              label="Mark account as verified"
-              color="primary"
-              density="compact"
-              hide-details
-            />
+            <div class="d-flex align-center justify-space-between px-3 py-2 rounded-lg toggle-row mt-1">
+              <div>
+                <div class="text-body-2 font-weight-medium">Verified account</div>
+                <div class="text-caption text-medium-emphasis">Allow immediate sign-in without email check</div>
+              </div>
+              <v-switch
+                v-model="formState.verified"
+                color="primary"
+                density="compact"
+                inset
+                hide-details
+              />
+            </div>
           </v-form>
         </v-card-text>
 
-        <v-card-actions class="px-6 pb-5 pt-2">
+        <v-card-actions class="px-5 pb-4 pt-3">
           <v-spacer />
-          <v-btn variant="text" rounded="lg" @click="formDialog = false">Cancel</v-btn>
-          <v-btn color="primary" variant="flat" rounded="lg" :loading="saving" @click="saveUser">
+          <v-btn variant="text" rounded="lg" class="text-none" @click="formDialog = false">
+            Cancel
+          </v-btn>
+          <v-btn
+            color="primary"
+            variant="flat"
+            rounded="lg"
+            :loading="saving"
+            class="text-none font-weight-medium px-5"
+            @click="saveUser"
+          >
             {{ editingUser ? "Save Changes" : "Create User" }}
           </v-btn>
         </v-card-actions>
@@ -278,26 +333,25 @@
     </v-dialog>
 
     <!-- Reset Password Dialog -->
-    <v-dialog v-model="resetDialog" max-width="460">
-      <v-card rounded="xl">
-        <div class="d-flex align-center ga-3 px-6 pt-5 pb-3">
-          <v-avatar size="38" color="warning" variant="tonal" rounded="lg">
+    <v-dialog v-model="resetDialog" max-width="440">
+      <v-card flat rounded="xl" class="dialog-surface pa-2">
+        <div class="d-flex align-center ga-3 px-5 pt-5 pb-3">
+          <v-avatar size="40" color="warning" variant="tonal" rounded="lg">
             <v-icon size="20">mdi-key-variant</v-icon>
           </v-avatar>
-          <div>
+          <div class="min-w-0">
             <div class="text-subtitle-1 font-weight-bold">Reset Password</div>
-            <div class="text-caption text-medium-emphasis">{{ targetUser?.email }}</div>
+            <div class="text-caption text-medium-emphasis text-truncate">{{ targetUser?.email }}</div>
           </div>
         </div>
 
-        <v-divider />
-
-        <v-card-text class="px-6 pt-5 pb-2">
+        <v-card-text class="px-5 pt-3 pb-2">
           <div class="d-flex align-start ga-2">
             <v-password-input
               v-model="newPassword"
               label="New Password"
-              variant="outlined"
+              variant="solo-filled"
+              flat
               density="comfortable"
               rounded="lg"
               :rules="[
@@ -310,6 +364,7 @@
               variant="tonal"
               rounded="lg"
               height="48"
+              width="48"
               icon="mdi-dice-5-outline"
               v-tooltip="'Generate new password'"
               @click="newPassword = generatePassword()"
@@ -319,6 +374,7 @@
               variant="tonal"
               rounded="lg"
               height="48"
+              width="48"
               icon="mdi-content-copy"
               v-tooltip="'Copy password'"
               @click="copyText(newPassword, 'Password copied')"
@@ -326,15 +382,18 @@
           </div>
         </v-card-text>
 
-        <v-card-actions class="px-6 pb-5 pt-2">
+        <v-card-actions class="px-5 pb-4 pt-3">
           <v-spacer />
-          <v-btn variant="text" rounded="lg" @click="resetDialog = false">Cancel</v-btn>
+          <v-btn variant="text" rounded="lg" class="text-none" @click="resetDialog = false">
+            Cancel
+          </v-btn>
           <v-btn
             color="primary"
             variant="flat"
             rounded="lg"
             :loading="saving"
             :disabled="!newPassword || newPassword.length < 8"
+            class="text-none font-weight-medium px-5"
             @click="confirmResetPassword"
           >
             Update Password
@@ -344,10 +403,10 @@
     </v-dialog>
 
     <!-- Delete Confirmation Dialog -->
-    <v-dialog v-model="deleteDialog" max-width="430">
-      <v-card rounded="xl">
-        <div class="d-flex align-center ga-3 px-6 pt-5 pb-3">
-          <v-avatar size="38" color="error" variant="tonal" rounded="lg">
+    <v-dialog v-model="deleteDialog" max-width="420">
+      <v-card flat rounded="xl" class="dialog-surface pa-2">
+        <div class="d-flex align-center ga-3 px-5 pt-5 pb-2">
+          <v-avatar size="40" color="error" variant="tonal" rounded="lg">
             <v-icon size="20">mdi-delete-alert-outline</v-icon>
           </v-avatar>
           <div>
@@ -355,13 +414,22 @@
             <div class="text-caption text-medium-emphasis">This action cannot be undone.</div>
           </div>
         </div>
-        <v-card-text class="px-6 pt-2">
+        <v-card-text class="px-5 pt-2 pb-2 text-body-2">
           Permanently remove <strong>{{ targetUser?.email }}</strong>?
         </v-card-text>
-        <v-card-actions class="px-6 pb-5">
+        <v-card-actions class="px-5 pb-4 pt-3">
           <v-spacer />
-          <v-btn variant="text" rounded="lg" @click="deleteDialog = false">Cancel</v-btn>
-          <v-btn color="error" variant="flat" rounded="lg" :loading="saving" @click="confirmDelete">
+          <v-btn variant="text" rounded="lg" class="text-none" @click="deleteDialog = false">
+            Cancel
+          </v-btn>
+          <v-btn
+            color="error"
+            variant="flat"
+            rounded="lg"
+            :loading="saving"
+            class="text-none font-weight-medium px-5"
+            @click="confirmDelete"
+          >
             Delete User
           </v-btn>
         </v-card-actions>
@@ -414,6 +482,12 @@ const formState = reactive({
 
 const verifiedCount = computed(() => items.value.filter((u) => u.verified).length);
 
+const filterTabs = computed(() => [
+  { value: "all", label: "All", count: items.value.length },
+  { value: "verified", label: "Verified", count: verifiedCount.value },
+  { value: "unverified", label: "Unverified", count: items.value.length - verifiedCount.value },
+]);
+
 const filteredUsers = computed(() => {
   const q = search.value?.trim().toLowerCase();
   return items.value.filter((u) => {
@@ -461,7 +535,7 @@ function formatDate(iso) {
 }
 
 function generatePassword(len = 16) {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*";
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@%*-_";
   const bytes = new Uint8Array(len);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => chars[b % chars.length]).join("");
@@ -600,3 +674,68 @@ onMounted(async () => {
   }
 });
 </script>
+
+<style scoped>
+.admin-surface {
+  background: rgb(var(--v-theme-surface));
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.04),
+    0 4px 16px rgba(0, 0, 0, 0.03);
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+}
+.dialog-surface {
+  background: rgb(var(--v-theme-surface));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16);
+}
+.soft-divider-b {
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+}
+.search-field {
+  min-width: 240px;
+  max-width: 320px;
+}
+.filter-track {
+  background: rgba(var(--v-theme-on-surface), 0.05);
+  gap: 2px;
+}
+.filter-pill {
+  min-width: auto;
+  padding-inline: 12px;
+  height: 30px;
+}
+.filter-pill--active {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.toggle-row {
+  background: rgba(var(--v-theme-on-surface), 0.035);
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  display: inline-block;
+}
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+.tracking-tight {
+  letter-spacing: -0.02em;
+}
+.users-table :deep(thead th) {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(var(--v-theme-on-surface), 0.55);
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.06) !important;
+}
+.users-table :deep(tbody td) {
+  border-bottom: 1px solid rgba(var(--v-theme-on-surface), 0.05) !important;
+}
+.users-table :deep(tbody tr:last-child td) {
+  border-bottom: none !important;
+}
+.users-table :deep(.v-data-table-footer) {
+  border-top: 1px solid rgba(var(--v-theme-on-surface), 0.06);
+}
+</style>

@@ -3,21 +3,21 @@ import { fileURLToPath } from "url";
 const currentDir = fileURLToPath(new URL(".", import.meta.url));
 
 export default defineNuxtConfig({
-  compatibilityDate: "2024-04-03",
-  devtools: { enabled: true },
+  compatibilityDate: "2025-07-15",
   modules: [],
   vite: {
     resolve: {
       dedupe: ["pinia-orm", "pinia", "vue"],
+    },
+    optimizeDeps: {
+      include: ["pocketbase"],
     },
   },
   alias: {
     "#base-model": currentDir + "app/models/BaseModel.js",
   },
   imports: {
-    dirs: [
-      "models",
-    ],
+    dirs: ["models"],
   },
   runtimeConfig: {
     pocketbase: {

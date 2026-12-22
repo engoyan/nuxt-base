@@ -1,8 +1,5 @@
 import { watch, nextTick } from "vue";
 import { createVuetify } from "vuetify";
-import * as components from "vuetify/components";
-import * as directives from "vuetify/directives";
-import * as labsComponents from "vuetify/labs/components";
 
 function getTheme(resolvedCookie) {
   // SSR must render the same theme the client will resolve, otherwise Vue's
@@ -55,11 +52,6 @@ export default defineNuxtPlugin((nuxtApp) => {
       },
     },
     ssr: true,
-    components: {
-      ...labsComponents,
-      ...components,
-    },
-    directives,
     theme: {
       defaultTheme: initialTheme,
       themes: {

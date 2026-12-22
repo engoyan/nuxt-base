@@ -1,7 +1,7 @@
+import vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
+
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
-  devtools: { enabled: false },
-  // ssr: false,
   css: [
     "@mdi/font/css/materialdesignicons.min.css",
     "vuetify/styles",
@@ -9,27 +9,31 @@ export default defineNuxtConfig({
   build: {
     transpile: ["vuetify"],
   },
+  modules: [
+    (_options, nuxt) => {
+      nuxt.hooks.hook("vite:extendConfig", (config) => {
+        config.plugins = config.plugins || [];
+        config.plugins.push(
+          vuetify({
+            autoImport: {
+              labs: true,
+            },
+          }),
+        );
+      });
+    },
+  ],
   vite: {
+    vue: {
+      template: {
+        transformAssetUrls,
+      },
+    },
     define: {
       "process.env.DEBUG": false,
     },
     resolve: {
-      dedupe: ["sass-embedded"],
-    },
-    optimizeDeps: {
-      include: ["sass-embedded"],
-    },
-    css: {
-      preprocessorOptions: {
-        scss: {
-          // Use scss-embedded's modern compiler API
-          api: "modern-compiler",
-        },
-        sass: {
-          // Use sass-embedded's modern compiler API
-          api: "modern-compiler",
-        },
-      },
+      dedupe: ["sass-embedded", "vuetify"],
     },
   },
 });
