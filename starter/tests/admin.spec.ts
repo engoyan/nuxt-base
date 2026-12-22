@@ -52,7 +52,7 @@ test("admin login, dashboard, and user management CRUD with avatar upload", asyn
 
   // 3. Navigate to /admin/users and test Pinia ORM + PocketBase user lifecycle with avatar upload
   await page.goto("/admin/users");
-  await expect(page.getByRole("heading", { name: "User Management" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Users" })).toBeVisible({ timeout: 10_000 });
 
   const testEmail = `e2e-${Date.now()}@example.com`;
   const testName = "E2E Test User";

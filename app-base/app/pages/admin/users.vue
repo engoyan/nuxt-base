@@ -1,18 +1,8 @@
 <template>
   <v-container fluid class="pa-0 mx-auto" style="max-width: 1160px">
-    <!-- Page Header -->
-    <div class="d-flex flex-wrap align-center justify-space-between ga-4 mb-6">
-      <div>
-        <div class="d-flex align-center ga-3">
-          <h1 class="text-h5 font-weight-bold tracking-tight">User Management</h1>
-          <v-chip size="small" color="primary" variant="tonal" class="font-weight-medium">
-            {{ items.length }} {{ items.length === 1 ? "user" : "users" }}
-          </v-chip>
-        </div>
-        <p class="text-body-2 text-medium-emphasis mt-1 mb-0">
-          Synced live with PocketBase via Pinia ORM — create accounts, upload avatars, and manage access.
-        </p>
-      </div>
+    <!-- Header -->
+    <div class="d-flex align-center justify-space-between ga-4 mb-5">
+      <h1 class="text-h5 font-weight-bold tracking-tight">Users</h1>
 
       <div class="d-flex align-center ga-2">
         <v-btn
@@ -20,19 +10,19 @@
           rounded="lg"
           icon="mdi-refresh"
           size="small"
-          height="40"
-          width="40"
+          height="38"
+          width="38"
           :loading="refreshing"
-          v-tooltip="'Refresh from PocketBase'"
+          v-tooltip="'Refresh'"
           @click="refreshUsers"
         />
         <v-btn
           color="primary"
           variant="flat"
           rounded="lg"
-          height="40"
-          prepend-icon="mdi-account-plus-outline"
-          class="text-none font-weight-medium px-5"
+          height="38"
+          prepend-icon="mdi-plus"
+          class="text-none font-weight-medium px-4"
           @click="openCreate"
         >
           New User
@@ -55,11 +45,11 @@
     <!-- Main Surface Card (no outline variant) -->
     <v-card flat rounded="xl" class="admin-surface overflow-hidden">
       <!-- Toolbar -->
-      <div class="px-5 py-4 soft-divider-b d-flex flex-wrap align-center ga-3">
+      <div class="px-5 py-3 soft-divider-b d-flex flex-wrap align-center ga-3">
         <v-text-field
           v-model="search"
           prepend-inner-icon="mdi-magnify"
-          placeholder="Search name, email, or ID…"
+          placeholder="Search…"
           variant="solo-filled"
           flat
           density="compact"
@@ -85,12 +75,6 @@
             <span class="ml-1 text-caption opacity-70 tabular-nums">{{ tab.count }}</span>
           </v-btn>
         </div>
-
-        <v-spacer />
-
-        <span class="text-caption text-medium-emphasis tabular-nums">
-          {{ filteredUsers.length }} of {{ items.length }}
-        </span>
       </div>
 
       <!-- Users Data Table -->
@@ -177,40 +161,21 @@
 
         <template #no-data>
           <div class="py-12 px-4 text-center">
-            <v-avatar size="56" color="primary" variant="tonal" class="mb-4">
-              <v-icon size="26">
-                {{ items.length ? "mdi-account-search-outline" : "mdi-account-multiple-plus-outline" }}
-              </v-icon>
-            </v-avatar>
-            <div class="text-subtitle-1 font-weight-semibold mb-1">
+            <v-icon size="32" color="medium-emphasis" class="mb-2">
+              {{ items.length ? "mdi-account-search-outline" : "mdi-account-outline" }}
+            </v-icon>
+            <div class="text-body-2 text-medium-emphasis">
               {{ items.length ? "No matching users" : "No users yet" }}
             </div>
-            <div class="text-body-2 text-medium-emphasis mb-6 mx-auto" style="max-width: 380px">
-              {{
-                items.length
-                  ? "Try clearing your search or switching the status filter."
-                  : "Public signup is disabled. Create accounts here so team members can sign in."
-              }}
-            </div>
             <v-btn
-              v-if="!items.length"
-              color="primary"
-              variant="flat"
-              rounded="lg"
-              prepend-icon="mdi-account-plus-outline"
-              class="text-none font-weight-medium px-5"
-              @click="openCreate"
-            >
-              Create First User
-            </v-btn>
-            <v-btn
-              v-else
+              v-if="items.length"
               variant="tonal"
               rounded="lg"
-              class="text-none font-weight-medium"
+              size="small"
+              class="text-none font-weight-medium mt-3"
               @click="search = ''; statusFilter = 'all'"
             >
-              Reset Filters
+              Reset filters
             </v-btn>
           </div>
         </template>
@@ -220,64 +185,48 @@
     <!-- Create / Edit User Dialog -->
     <v-dialog v-model="formDialog" max-width="480" @after-leave="clearAvatarPreview">
       <v-card flat rounded="xl" class="dialog-surface pa-2">
-        <div class="d-flex align-center ga-3 px-5 pt-5 pb-3">
-          <v-avatar size="40" color="primary" variant="tonal" rounded="lg">
-            <v-icon size="20">
-              {{ editingUser ? "mdi-account-edit-outline" : "mdi-account-plus-outline" }}
-            </v-icon>
-          </v-avatar>
-          <div class="min-w-0">
-            <div class="text-subtitle-1 font-weight-bold">
-              {{ editingUser ? "Edit User" : "Create User" }}
-            </div>
-            <div class="text-caption text-medium-emphasis text-truncate">
-              {{ editingUser ? editingUser.email : "A strong initial password is pre-generated." }}
-            </div>
+        <div class="px-5 pt-5 pb-2">
+          <div class="text-subtitle-1 font-weight-bold">
+            {{ editingUser ? "Edit User" : "Create User" }}
           </div>
         </div>
 
-        <v-card-text class="px-5 pt-3 pb-2">
+        <v-card-text class="px-5 pt-2 pb-2">
           <v-form ref="userForm" @submit.prevent="saveUser">
             <!-- Avatar Picker -->
             <div class="d-flex align-center ga-4 pa-3 rounded-xl avatar-picker-row mb-4">
               <div class="avatar-trigger cursor-pointer" @click="triggerAvatarPicker">
-                <v-avatar size="64" color="primary" variant="tonal">
+                <v-avatar size="56" color="primary" variant="tonal">
                   <v-img v-if="displayedAvatarUrl" :src="displayedAvatarUrl" cover />
                   <span v-else-if="formState.name || formState.email" class="text-subtitle-1 font-weight-bold">
                     {{ initials(formState) }}
                   </span>
-                  <v-icon v-else size="26">mdi-camera-plus-outline</v-icon>
+                  <v-icon v-else size="22">mdi-camera-plus-outline</v-icon>
                 </v-avatar>
               </div>
-              <div class="flex-grow-1 min-w-0">
-                <div class="text-body-2 font-weight-semibold">Profile Photo</div>
-                <div class="text-caption text-medium-emphasis mb-2">
-                  PNG, JPG, WebP, or GIF · max 5 MB
-                </div>
-                <div class="d-flex align-center ga-2">
-                  <v-btn
-                    size="small"
-                    variant="tonal"
-                    color="primary"
-                    rounded="lg"
-                    prepend-icon="mdi-upload"
-                    class="text-none font-weight-medium"
-                    @click="triggerAvatarPicker"
-                  >
-                    {{ displayedAvatarUrl ? "Change" : "Upload photo" }}
-                  </v-btn>
-                  <v-btn
-                    v-if="displayedAvatarUrl"
-                    size="small"
-                    variant="text"
-                    color="error"
-                    rounded="lg"
-                    class="text-none"
-                    @click="removeSelectedAvatar"
-                  >
-                    Remove
-                  </v-btn>
-                </div>
+              <div class="d-flex align-center ga-2">
+                <v-btn
+                  size="small"
+                  variant="tonal"
+                  color="primary"
+                  rounded="lg"
+                  prepend-icon="mdi-upload"
+                  class="text-none font-weight-medium"
+                  @click="triggerAvatarPicker"
+                >
+                  {{ displayedAvatarUrl ? "Change photo" : "Upload photo" }}
+                </v-btn>
+                <v-btn
+                  v-if="displayedAvatarUrl"
+                  size="small"
+                  variant="text"
+                  color="error"
+                  rounded="lg"
+                  class="text-none"
+                  @click="removeSelectedAvatar"
+                >
+                  Remove
+                </v-btn>
               </div>
               <input
                 ref="avatarInput"
@@ -349,10 +298,7 @@
             </template>
 
             <div class="d-flex align-center justify-space-between px-3 py-2 rounded-lg toggle-row mt-1">
-              <div>
-                <div class="text-body-2 font-weight-medium">Verified account</div>
-                <div class="text-caption text-medium-emphasis">Allow immediate sign-in without email check</div>
-              </div>
+              <span class="text-body-2 font-weight-medium">Verified</span>
               <v-switch
                 v-model="formState.verified"
                 color="primary"
