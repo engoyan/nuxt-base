@@ -1,33 +1,18 @@
 #!/usr/bin/env node
 /**
  * Starts PocketBase + Nuxt dev server together in one terminal with
- * colorized prefixes and clean Ctrl+C shutdown.
+ * auto-generated `.env` admin credentials, superuser upsert, colorized logs,
+ * and clean Ctrl+C shutdown.
  */
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { ensureEnv, syncPocketBaseSuperuser } from "./init-env.mjs";
 
 const root = process.cwd();
-const envFile = resolve(root, ".env");
-const envExample = resolve(root, ".env.example");
+const fileEnv = ensureEnv();
 
-if (!existsSync(envFile) && existsSync(envExample)) {
-  copyFileSync(envExample, envFile);
-  console.log("[dev] Created .env from .env.example");
-}
-
-// Parse .env into process.env (without overwriting explicit shell env vars)
-if (existsSync(envFile)) {
-  for (const line of readFileSync(envFile, "utf-8").split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq > 0) {
-      const k = trimmed.slice(0, eq).trim();
-      const v = trimmed.slice(eq + 1).trim();
-      if (!(k in process.env)) process.env[k] = v;
-    }
-  }
+// Populate process.env without overwriting explicit shell overrides
+for (const [k, v] of Object.entries(fileEnv)) {
+  if (!(k in process.env)) process.env[k] = v;
 }
 
 const pbPort = process.env.NUXT_PUBLIC_POCKETBASE_PORT || "8090";
@@ -61,6 +46,7 @@ function runPrefixed(label, colorCode, cmd, args) {
 
 const hasPb = spawnSync("which", ["pocketbase"], { stdio: "ignore" }).status === 0;
 if (hasPb) {
+  syncPocketBaseSuperuser(process.env);
   runPrefixed("pb", "36", "pocketbase", [
     "serve",
     "--dir=./.pb_data",

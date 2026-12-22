@@ -233,6 +233,7 @@
         </v-menu>
       </v-bottom-navigation>
     </ClientOnly>
+    <SnackbarProvider />
   </v-app>
 </template>
 

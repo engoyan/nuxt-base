@@ -8,9 +8,10 @@
     "build": "nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "node -e 'import(\"node:fs\").then(f=>!f.existsSync(\".env\")&&f.existsSync(\".env.example\")&&f.copyFileSync(\".env.example\",\".env\"))' && nuxt prepare",
-    "pb": "node --env-file-if-exists=.env -e 'import(\"child_process\").then(cp=>cp.spawnSync(\"pocketbase\",[\"serve\",\"--dir=./.pb_data\",\"--migrationsDir=./pb_migrations\",`--http=127.0.0.1:${process.env.NUXT_PUBLIC_POCKETBASE_PORT||8090}`],{stdio:\"inherit\"}))'",
-    "pb-dev": "node --env-file-if-exists=.env -e 'import(\"child_process\").then(cp=>cp.spawnSync(\"pocketbase\",[\"serve\",\"--dir=./.pb_data\",\"--migrationsDir=./pb_migrations\",`--http=127.0.0.1:${process.env.NUXT_PUBLIC_POCKETBASE_PORT||8090}`,\"--dev\"],{stdio:\"inherit\"}))'",
+    "postinstall": "node scripts/init-env.mjs && nuxt prepare",
+    "pb:init": "node scripts/init-env.mjs --sync-pb",
+    "pb": "node scripts/init-env.mjs --sync-pb && node --env-file-if-exists=.env -e 'import(\"child_process\").then(cp=>cp.spawnSync(\"pocketbase\",[\"serve\",\"--dir=./.pb_data\",\"--migrationsDir=./pb_migrations\",`--http=127.0.0.1:${process.env.NUXT_PUBLIC_POCKETBASE_PORT||8090}`],{stdio:\"inherit\"}))'",
+    "pb-dev": "node scripts/init-env.mjs --sync-pb && node --env-file-if-exists=.env -e 'import(\"child_process\").then(cp=>cp.spawnSync(\"pocketbase\",[\"serve\",\"--dir=./.pb_data\",\"--migrationsDir=./pb_migrations\",`--http=127.0.0.1:${process.env.NUXT_PUBLIC_POCKETBASE_PORT||8090}`,\"--dev\"],{stdio:\"inherit\"}))'",
     "test": "playwright test",
     "test:ui": "playwright test --ui"
   },
