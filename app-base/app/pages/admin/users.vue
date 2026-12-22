@@ -10,7 +10,7 @@
           </v-chip>
         </div>
         <p class="text-body-2 text-medium-emphasis mt-1 mb-0">
-          Create accounts, manage verification, and reset credentials.
+          Synced live with PocketBase via Pinia ORM — create accounts, upload avatars, and manage access.
         </p>
       </div>
 
@@ -22,9 +22,9 @@
           size="small"
           height="40"
           width="40"
-          :loading="loading"
-          v-tooltip="'Refresh list'"
-          @click="fetchUsers"
+          :loading="refreshing"
+          v-tooltip="'Refresh from PocketBase'"
+          @click="refreshUsers"
         />
         <v-btn
           color="primary"
@@ -98,7 +98,7 @@
       <v-data-table
         :headers="headers"
         :items="filteredUsers"
-        :loading="loading"
+        :loading="refreshing"
         :hide-default-footer="filteredUsers.length <= 10"
         item-value="id"
         hover
@@ -106,8 +106,8 @@
       >
         <template #item.name="{ item }">
           <div class="d-flex align-center ga-3 py-3">
-            <v-avatar size="38" :color="avatarColor(item)" variant="tonal">
-              <v-img v-if="avatarUrl(item)" :src="avatarUrl(item)" />
+            <v-avatar size="40" :color="avatarColor(item)" variant="tonal">
+              <v-img v-if="item.avatarUrl" :src="item.avatarUrl" cover />
               <span v-else class="text-caption font-weight-bold">{{ initials(item) }}</span>
             </v-avatar>
             <div class="min-w-0">
@@ -219,7 +219,7 @@
     </v-card>
 
     <!-- Create / Edit User Dialog -->
-    <v-dialog v-model="formDialog" max-width="460">
+    <v-dialog v-model="formDialog" max-width="480" @after-leave="clearAvatarPreview">
       <v-card flat rounded="xl" class="dialog-surface pa-2">
         <div class="d-flex align-center ga-3 px-5 pt-5 pb-3">
           <v-avatar size="40" color="primary" variant="tonal" rounded="lg">
@@ -239,6 +239,57 @@
 
         <v-card-text class="px-5 pt-3 pb-2">
           <v-form ref="userForm" @submit.prevent="saveUser">
+            <!-- Avatar Picker -->
+            <div class="d-flex align-center ga-4 pa-3 rounded-xl avatar-picker-row mb-4">
+              <div class="avatar-trigger cursor-pointer" @click="triggerAvatarPicker">
+                <v-avatar size="64" color="primary" variant="tonal">
+                  <v-img v-if="displayedAvatarUrl" :src="displayedAvatarUrl" cover />
+                  <span v-else-if="formState.name || formState.email" class="text-subtitle-1 font-weight-bold">
+                    {{ initials(formState) }}
+                  </span>
+                  <v-icon v-else size="26">mdi-camera-plus-outline</v-icon>
+                </v-avatar>
+              </div>
+              <div class="flex-grow-1 min-w-0">
+                <div class="text-body-2 font-weight-semibold">Profile Photo</div>
+                <div class="text-caption text-medium-emphasis mb-2">
+                  PNG, JPG, WebP, or GIF · max 5 MB
+                </div>
+                <div class="d-flex align-center ga-2">
+                  <v-btn
+                    size="small"
+                    variant="tonal"
+                    color="primary"
+                    rounded="lg"
+                    prepend-icon="mdi-upload"
+                    class="text-none font-weight-medium"
+                    @click="triggerAvatarPicker"
+                  >
+                    {{ displayedAvatarUrl ? "Change" : "Upload photo" }}
+                  </v-btn>
+                  <v-btn
+                    v-if="displayedAvatarUrl"
+                    size="small"
+                    variant="text"
+                    color="error"
+                    rounded="lg"
+                    class="text-none"
+                    @click="removeSelectedAvatar"
+                  >
+                    Remove
+                  </v-btn>
+                </div>
+              </div>
+              <input
+                ref="avatarInput"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                class="d-none"
+                aria-label="Upload avatar"
+                @change="onAvatarSelected"
+              />
+            </div>
+
             <v-text-field
               v-model="formState.email"
               label="Email"
@@ -440,6 +491,8 @@
 </template>
 
 <script setup>
+import User from "../../models/User";
+
 definePageMeta({
   layout: "admin",
   middleware: ["admin-auth"],
@@ -449,8 +502,8 @@ useHead({ title: "Users" });
 
 const route = useRoute();
 const router = useRouter();
-const pb = usePocketBase();
 const snackbar = useSnackbar();
+const userRepo = useRepo(User);
 
 const headers = [
   { title: "User", key: "name" },
@@ -459,8 +512,12 @@ const headers = [
   { title: "", key: "actions", sortable: false, align: "end", width: 140 },
 ];
 
-const items = ref([]);
-const loading = ref(false);
+// Reactive Pinia ORM collection (live-synced with PocketBase via sync-manager)
+const items = computed(() =>
+  [...userRepo.all()].sort((a, b) => (b.created || "").localeCompare(a.created || "")),
+);
+
+const refreshing = ref(false);
 const saving = ref(false);
 const loadError = ref("");
 const search = ref("");
@@ -470,6 +527,7 @@ const formDialog = ref(false);
 const resetDialog = ref(false);
 const deleteDialog = ref(false);
 const userForm = ref(null);
+const avatarInput = ref(null);
 const editingUser = ref(null);
 const targetUser = ref(null);
 const newPassword = ref("");
@@ -479,6 +537,15 @@ const formState = reactive({
   name: "",
   password: "",
   verified: true,
+  avatarFile: null,
+  avatarPreviewUrl: "",
+  removeAvatar: false,
+});
+
+const displayedAvatarUrl = computed(() => {
+  if (formState.avatarPreviewUrl) return formState.avatarPreviewUrl;
+  if (formState.removeAvatar) return "";
+  return editingUser.value?.avatarUrl || "";
 });
 
 const verifiedCount = computed(() => items.value.filter((u) => u.verified).length);
@@ -511,13 +578,8 @@ function avatarColor(user) {
   return AVATAR_PALETTE[Math.abs(hash) % AVATAR_PALETTE.length];
 }
 
-function avatarUrl(user) {
-  if (!user?.avatar) return null;
-  return pb.files.getURL(user, user.avatar, { thumb: "80x80" });
-}
-
 function initials(user) {
-  const label = user.name || user.email || "?";
+  const label = user?.name || user?.email || "?";
   const parts = label.split(/[\s@.]+/).filter(Boolean);
   return parts.length >= 2 ? (parts[0][0] + parts[1][0]).toUpperCase() : label[0].toUpperCase();
 }
@@ -551,19 +613,61 @@ async function copyText(text, label = "Copied to clipboard") {
   }
 }
 
-async function fetchUsers() {
-  loading.value = true;
+function clearAvatarPreview() {
+  if (formState.avatarPreviewUrl) {
+    URL.revokeObjectURL(formState.avatarPreviewUrl);
+    formState.avatarPreviewUrl = "";
+  }
+  formState.avatarFile = null;
+  formState.removeAvatar = false;
+  if (avatarInput.value) avatarInput.value.value = "";
+}
+
+function triggerAvatarPicker() {
+  avatarInput.value?.click();
+}
+
+function onAvatarSelected(event) {
+  const file = event.target?.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    snackbar.error("Please select an image file");
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    snackbar.error("Image must be 5 MB or smaller");
+    return;
+  }
+  if (formState.avatarPreviewUrl) URL.revokeObjectURL(formState.avatarPreviewUrl);
+  formState.avatarFile = file;
+  formState.avatarPreviewUrl = URL.createObjectURL(file);
+  formState.removeAvatar = false;
+}
+
+function removeSelectedAvatar() {
+  if (formState.avatarPreviewUrl) {
+    URL.revokeObjectURL(formState.avatarPreviewUrl);
+    formState.avatarPreviewUrl = "";
+  }
+  formState.avatarFile = null;
+  formState.removeAvatar = true;
+  if (avatarInput.value) avatarInput.value.value = "";
+}
+
+async function refreshUsers() {
+  refreshing.value = true;
   loadError.value = "";
   try {
-    items.value = await pb.collection("users").getFullList({ sort: "-created" });
+    await User.load({ sort: "-created" });
   } catch (err) {
     loadError.value = err?.response?.message || err?.message || "Failed to load users";
   } finally {
-    loading.value = false;
+    refreshing.value = false;
   }
 }
 
 function openCreate() {
+  clearAvatarPreview();
   editingUser.value = null;
   formState.email = "";
   formState.name = "";
@@ -573,6 +677,7 @@ function openCreate() {
 }
 
 function openEdit(user) {
+  clearAvatarPreview();
   editingUser.value = user;
   formState.email = user.email || "";
   formState.name = user.name || "";
@@ -599,25 +704,31 @@ async function saveUser() {
   saving.value = true;
   try {
     if (editingUser.value) {
-      await pb.collection("users").update(editingUser.value.id, {
+      const payload = {
         email: formState.email.trim(),
         name: formState.name.trim(),
         verified: formState.verified,
-      });
+      };
+      if (formState.avatarFile) payload.avatar = formState.avatarFile;
+      else if (formState.removeAvatar) payload.avatar = "";
+
+      await User.update(editingUser.value.id, payload);
       snackbar.success("User updated");
     } else {
-      await pb.collection("users").create({
+      const payload = {
         email: formState.email.trim(),
         name: formState.name.trim(),
         password: formState.password,
         passwordConfirm: formState.password,
         verified: formState.verified,
         emailVisibility: true,
-      });
+      };
+      if (formState.avatarFile) payload.avatar = formState.avatarFile;
+
+      await User.create(payload);
       snackbar.success("User created");
     }
     formDialog.value = false;
-    await fetchUsers();
   } catch (err) {
     snackbar.error(err?.response?.message || err?.message || "Could not save user");
   } finally {
@@ -627,9 +738,9 @@ async function saveUser() {
 
 async function toggleVerified(user) {
   try {
-    await pb.collection("users").update(user.id, { verified: !user.verified });
-    user.verified = !user.verified;
-    snackbar.success(user.verified ? "User verified" : "User marked unverified");
+    const next = !user.verified;
+    await User.update(user.id, { verified: next });
+    snackbar.success(next ? "User verified" : "User marked unverified");
   } catch (err) {
     snackbar.error(err?.response?.message || err?.message || "Could not update status");
   }
@@ -639,7 +750,7 @@ async function confirmResetPassword() {
   if (!targetUser.value || newPassword.value.length < 8) return;
   saving.value = true;
   try {
-    await pb.collection("users").update(targetUser.value.id, {
+    await User.update(targetUser.value.id, {
       password: newPassword.value,
       passwordConfirm: newPassword.value,
     });
@@ -656,10 +767,9 @@ async function confirmDelete() {
   if (!targetUser.value) return;
   saving.value = true;
   try {
-    await pb.collection("users").delete(targetUser.value.id);
+    await User.remove(targetUser.value.id);
     deleteDialog.value = false;
     snackbar.success("User deleted");
-    await fetchUsers();
   } catch (err) {
     snackbar.error(err?.response?.message || err?.message || "Could not delete user");
   } finally {
@@ -667,12 +777,15 @@ async function confirmDelete() {
   }
 }
 
-onMounted(async () => {
-  await fetchUsers();
+onMounted(() => {
   if (route.query.new === "1") {
     openCreate();
     router.replace({ query: {} });
   }
+});
+
+onBeforeUnmount(() => {
+  clearAvatarPreview();
 });
 </script>
 
@@ -706,6 +819,16 @@ onMounted(async () => {
 }
 .filter-pill--active {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+.avatar-picker-row {
+  background: rgba(var(--v-theme-on-surface), 0.035);
+}
+.avatar-trigger {
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.avatar-trigger:hover {
+  transform: scale(1.04);
+  opacity: 0.92;
 }
 .toggle-row {
   background: rgba(var(--v-theme-on-surface), 0.035);

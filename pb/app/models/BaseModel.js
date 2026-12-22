@@ -49,6 +49,26 @@ export default class BaseModel extends Model {
     return unmapped;
   }
 
+  static _toPayload(data) {
+    const unmapped = this.unmapRecord(data);
+    const hasFiles = Object.values(unmapped).some(
+      (v) => v instanceof File || v instanceof Blob,
+    );
+    if (!hasFiles) return unmapped;
+
+    const fd = new FormData();
+    for (const [key, value] of Object.entries(unmapped)) {
+      if (value instanceof File || value instanceof Blob) {
+        fd.append(key, value);
+      } else if (typeof value === "boolean") {
+        fd.append(key, String(value));
+      } else if (value !== undefined && value !== null) {
+        fd.append(key, value);
+      }
+    }
+    return fd;
+  }
+
   static async load(options = {}) {
     const pb = usePocketBase();
     const records = await pb.collection(this.entity).getFullList(options);
@@ -106,28 +126,35 @@ export default class BaseModel extends Model {
     return this.constructor.getFileUrl(this, filename, options);
   }
 
+  static async create(data) {
+    const pb = usePocketBase();
+    const payload = this._toPayload(data);
+    const record = await pb.collection(this.entity).create(payload);
+    const mapped = this.mapRecord(record);
+    useRepo(this).save(mapped);
+    return mapped;
+  }
+
   static async update(id, data) {
     const pb = usePocketBase();
-    const unmapped = this.unmapRecord(data);
-    const hasFiles = Object.values(unmapped).some(
-      (v) => v instanceof File || v instanceof Blob,
-    );
-    if (hasFiles) {
-      const fd = new FormData();
-      for (const [key, value] of Object.entries(unmapped)) {
-        if (value instanceof File || value instanceof Blob) fd.append(key, value);
-        else if (value != null) fd.append(key, value);
-      }
-      return await pb.collection(this.entity).update(id, fd);
-    }
-    return await pb.collection(this.entity).update(id, unmapped);
+    const payload = this._toPayload(data);
+    const record = await pb.collection(this.entity).update(id, payload);
+    const mapped = this.mapRecord(record);
+    useRepo(this).save(mapped);
+    return mapped;
+  }
+
+  static async remove(id) {
+    const pb = usePocketBase();
+    await pb.collection(this.entity).delete(id);
+    useRepo(this).destroy(id);
+  }
+
+  static async delete(id) {
+    return this.remove(id);
   }
 
   async create(data) {
-    const pb = usePocketBase();
-    const collectionName = this.constructor.entity;
-    const unmapped = this.constructor.unmapRecord(data);
-    const record = await pb.collection(collectionName).create(unmapped);
-    return record;
+    return this.constructor.create(data);
   }
 }

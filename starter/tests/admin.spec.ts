@@ -6,6 +6,12 @@ const pbOrigin = `${pbHost}:${pbPort}`;
 const adminEmail = process.env.NUXT_POCKETBASE_ADMIN_EMAIL || "";
 const adminPassword = process.env.NUXT_POCKETBASE_ADMIN_PASSWORD || "";
 
+// Minimal valid 1x1 PNG buffer for avatar upload verification
+const TINY_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 async function isPocketBaseUp() {
   try {
     const res = await fetch(`${pbOrigin}/api/health`);
@@ -15,7 +21,7 @@ async function isPocketBaseUp() {
   }
 }
 
-test("admin login, dashboard, and user management CRUD", async ({ page }) => {
+test("admin login, dashboard, and user management CRUD with avatar upload", async ({ page }) => {
   test.skip(!(await isPocketBaseUp()), "PocketBase is not running");
   test.skip(!adminEmail || !adminPassword, "Admin credentials missing from .env");
 
@@ -44,17 +50,22 @@ test("admin login, dashboard, and user management CRUD", async ({ page }) => {
   await expect(page.getByText("Invite-Only")).toBeVisible();
   await expect(page.getByText("Connected")).toBeVisible();
 
-  // 3. Navigate to /admin/users and test full user lifecycle
+  // 3. Navigate to /admin/users and test Pinia ORM + PocketBase user lifecycle with avatar upload
   await page.goto("/admin/users");
   await expect(page.getByRole("heading", { name: "User Management" })).toBeVisible({ timeout: 10_000 });
 
   const testEmail = `e2e-${Date.now()}@example.com`;
   const testName = "E2E Test User";
 
-  // Create user
+  // Create user with uploaded PNG avatar
   await page.getByRole("button", { name: "New User" }).click();
   const dialog = page.getByRole("dialog").filter({ hasText: "Create User" });
   await expect(dialog).toBeVisible();
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: "avatar.png",
+    mimeType: "image/png",
+    buffer: TINY_PNG,
+  });
   await dialog.getByLabel("Email").fill(testEmail);
   await dialog.getByLabel("Display Name").fill(testName);
   await dialog.getByRole("button", { name: "Create User" }).click();
@@ -64,12 +75,14 @@ test("admin login, dashboard, and user management CRUD", async ({ page }) => {
   await expect(row).toBeVisible({ timeout: 10_000 });
   await expect(row.getByText(testName)).toBeVisible();
   await expect(row.getByText("Verified", { exact: true })).toBeVisible();
+  // Verify PocketBase avatar URL mapped through Pinia ORM User.fileFields
+  await expect(row.locator("img")).toHaveAttribute("src", /\/api\/files\//, { timeout: 10_000 });
 
-  // Toggle verification status
+  // Toggle verification status (updates PB + Pinia ORM)
   await row.getByText("Verified", { exact: true }).click();
   await expect(row.getByText("Unverified", { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  // Delete user cleanly
+  // Delete user cleanly (deletes PB + destroys in Pinia ORM)
   await row.locator("button").last().click();
   const deleteDialog = page.getByRole("dialog").filter({ hasText: "Delete User" });
   await expect(deleteDialog.getByText(testEmail)).toBeVisible();

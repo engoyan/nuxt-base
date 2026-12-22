@@ -131,7 +131,7 @@
           <div class="d-flex align-center justify-space-between px-6 py-4 soft-divider-b">
             <div>
               <div class="text-subtitle-1 font-weight-bold">Recent Users</div>
-              <div class="text-caption text-medium-emphasis">Latest accounts in PocketBase</div>
+              <div class="text-caption text-medium-emphasis">Live-synced from PocketBase via Pinia ORM</div>
             </div>
             <v-btn
               size="small"
@@ -158,7 +158,7 @@
             >
               <template #prepend>
                 <v-avatar size="38" color="primary" variant="tonal" class="mr-1">
-                  <v-img v-if="avatarUrl(u)" :src="avatarUrl(u)" />
+                  <v-img v-if="u.avatarUrl" :src="u.avatarUrl" cover />
                   <span v-else class="text-caption font-weight-bold">{{ initials(u) }}</span>
                 </v-avatar>
               </template>
@@ -245,6 +245,8 @@
 </template>
 
 <script setup>
+import User from "../../models/User";
+
 definePageMeta({
   layout: "admin",
   middleware: ["admin-auth"],
@@ -256,12 +258,18 @@ const config = useAppConfig();
 const runtimeConfig = useRuntimeConfig();
 const { record: currentUser } = useCurrentUser();
 const pb = usePocketBase();
+const userRepo = useRepo(User);
 
 const loading = ref(true);
-const totalUsers = ref(0);
-const verifiedUsers = ref(0);
-const recentUsers = ref([]);
 const pbHealthy = ref(false);
+
+// Reactive Pinia ORM queries (auto-synced with PocketBase via sync-manager)
+const allUsers = computed(() =>
+  [...userRepo.all()].sort((a, b) => (b.created || "").localeCompare(a.created || "")),
+);
+const totalUsers = computed(() => allUsers.value.length);
+const verifiedUsers = computed(() => allUsers.value.filter((u) => u.verified).length);
+const recentUsers = computed(() => allUsers.value.slice(0, 5));
 
 const signupEnabled = computed(() => config.nuxtBase?.signup === true);
 const pbOrigin = computed(() => {
@@ -269,11 +277,6 @@ const pbOrigin = computed(() => {
   return `${cfg.host || "http://127.0.0.1"}:${cfg.port || "8090"}`;
 });
 const pbAdminUrl = computed(() => `${pbOrigin.value}/_/`);
-
-function avatarUrl(user) {
-  if (!user?.avatar) return null;
-  return pb.files.getURL(user, user.avatar, { thumb: "80x80" });
-}
 
 function initials(user) {
   const label = user.name || user.email || "?";
@@ -294,10 +297,6 @@ onMounted(async () => {
   try {
     await pb.health.check();
     pbHealthy.value = true;
-    const all = await pb.collection("users").getFullList({ sort: "-created" });
-    totalUsers.value = all.length;
-    verifiedUsers.value = all.filter((u) => u.verified).length;
-    recentUsers.value = all.slice(0, 5);
   } catch {
     pbHealthy.value = false;
   } finally {
