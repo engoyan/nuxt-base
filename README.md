@@ -4,6 +4,14 @@ Reusable Nuxt layers for building web apps with **Vuetify**, **PocketBase**, and
 
 ## Quick Start
 
+Create a new app from the built-in starter (includes `app-base` + Playwright + PocketBase scripts):
+
+```bash
+npx nuxi@latest init -t gh:engoyan/nuxt-base/starter my-app --packageManager pnpm --gitInit
+```
+
+Or add the core layer to an existing Nuxt 4 app:
+
 ```typescript
 // nuxt.config.ts
 export default defineNuxtConfig({

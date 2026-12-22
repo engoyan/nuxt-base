@@ -8,7 +8,12 @@ Reusable Nuxt layers monorepo. Each subdirectory is an independent Nuxt layer co
 app-base ──► vuetify
          ──► orm
          ──► pb
+
+starter/ (default app template: app-base + Playwright + PB scripts)
 ```
+
+Scaffold a new app via:
+`npx nuxi@latest init -t gh:engoyan/nuxt-base/starter <app-name> --packageManager pnpm --gitInit`
 
 Consumers extend `app-base` to get everything, or individual layers for advanced use.
 
