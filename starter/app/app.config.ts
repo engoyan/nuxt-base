@@ -5,7 +5,7 @@ export default defineAppConfig({
       { text: "Home", to: "/", icon: "mdi-home" },
       { text: "Admin", to: "/admin", icon: "mdi-shield-crown", admin: true },
     ],
-    signup: true,
+    signup: false,
     afterLoginURL: "/",
     afterSignupURL: "/",
   },

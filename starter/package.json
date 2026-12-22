@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "nuxt dev",
+    "dev:all": "node scripts/dev.mjs",
     "build": "nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "postinstall": "nuxt prepare",
+    "postinstall": "node -e 'import(\"node:fs\").then(f=>!f.existsSync(\".env\")&&f.existsSync(\".env.example\")&&f.copyFileSync(\".env.example\",\".env\"))' && nuxt prepare",
     "pb": "node --env-file-if-exists=.env -e 'import(\"child_process\").then(cp=>cp.spawnSync(\"pocketbase\",[\"serve\",\"--dir=./.pb_data\",\"--migrationsDir=./pb_migrations\",`--http=127.0.0.1:${process.env.NUXT_PUBLIC_POCKETBASE_PORT||8090}`],{stdio:\"inherit\"}))'",
     "pb-dev": "node --env-file-if-exists=.env -e 'import(\"child_process\").then(cp=>cp.spawnSync(\"pocketbase\",[\"serve\",\"--dir=./.pb_data\",\"--migrationsDir=./pb_migrations\",`--http=127.0.0.1:${process.env.NUXT_PUBLIC_POCKETBASE_PORT||8090}`,\"--dev\"],{stdio:\"inherit\"}))'",
     "test": "playwright test",
@@ -19,7 +20,7 @@
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "1.58.2",
     "sass-embedded": "^1.93.3"
   },
   "pnpm": {
