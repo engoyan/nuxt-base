@@ -31,7 +31,10 @@ const appConfig = useAppConfig();
 const runtimeConfig = useRuntimeConfig();
 
 const title = computed(() => appConfig.nuxtBase?.title || "NuxtBase App");
-const pbAdminUrl = computed(
-  () => `${runtimeConfig.public.pocketbaseHost}:${runtimeConfig.public.pocketbasePort}/_/`,
-);
+const pbAdminUrl = computed(() => {
+  const pb = runtimeConfig.public.pocketbase || {};
+  const host = pb.host || "http://127.0.0.1";
+  const port = pb.port || "8090";
+  return `${host}:${port}/_/`;
+});
 </script>
