@@ -9,6 +9,7 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "node scripts/init-env.mjs && nuxt prepare",
+    "layers:update": "NUXT_LAYER_UPDATE=1 nuxt prepare",
     "pb:init": "node scripts/init-env.mjs --sync-pb",
     "pb": "node scripts/init-env.mjs --sync-pb && node --env-file-if-exists=.env -e 'import(\"child_process\").then(cp=>cp.spawnSync(\"pocketbase\",[\"serve\",\"--dir=./.pb_data\",\"--migrationsDir=./pb_migrations\",`--http=127.0.0.1:${process.env.NUXT_PUBLIC_POCKETBASE_PORT||8090}`],{stdio:\"inherit\"}))'",
     "pb-dev": "node scripts/init-env.mjs --sync-pb && node --env-file-if-exists=.env -e 'import(\"child_process\").then(cp=>cp.spawnSync(\"pocketbase\",[\"serve\",\"--dir=./.pb_data\",\"--migrationsDir=./pb_migrations\",`--http=127.0.0.1:${process.env.NUXT_PUBLIC_POCKETBASE_PORT||8090}`,\"--dev\"],{stdio:\"inherit\"}))'",

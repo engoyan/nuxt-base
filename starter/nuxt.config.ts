@@ -1,20 +1,32 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const c12Root = join(process.cwd(), "node_modules/.c12");
-const hasCachedLayers =
-  process.env.NUXT_LAYER_INSTALL !== "1" &&
-  existsSync(c12Root) &&
-  readdirSync(c12Root).length >= 4;
+function resolveAppBase(): string | [string, { install: boolean }] {
+  const remote = "github:engoyan/nuxt-base/app-base";
+  if (process.env.NUXT_LAYER_UPDATE === "1") return [remote, { install: true }];
+
+  const c12Root = join(process.cwd(), "node_modules/.c12");
+  if (existsSync(c12Root)) {
+    for (const dir of readdirSync(c12Root)) {
+      const full = join(c12Root, dir);
+      const pkgPath = join(full, "package.json");
+      if (!existsSync(pkgPath) || !existsSync(join(full, "node_modules"))) continue;
+      try {
+        if (JSON.parse(readFileSync(pkgPath, "utf-8")).name === "nuxt-base-app-base") {
+          return full;
+        }
+      } catch {}
+    }
+  }
+  return [remote, { install: true }];
+}
 
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   devtools: { enabled: false },
 
-  extends: [
-    ["github:engoyan/nuxt-base/app-base", { install: !hasCachedLayers }],
-  ],
+  extends: [resolveAppBase()],
 
   imports: {
     dirs: ["models"],
