@@ -16,6 +16,7 @@ export const usePocketBase = () => {
     const url = host.startsWith("https") ? host : `${host}:${port}`;
 
     pb = new PocketBase(url);
+    pb.autoCancellation(false);
   }
   return pb;
 };

@@ -108,7 +108,7 @@ export default class BaseModel extends Model {
 
   static unsubscribe() {
     const pb = usePocketBase();
-    pb.collection(this.entity).unsubscribe("*");
+    return pb.collection(this.entity).unsubscribe("*");
   }
 
   static getFileUrl(record, filename, options = {}) {
